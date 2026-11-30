@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>The Legend of Zelda - Lost Woods Escape</title>
+    <style>
+        /* Retro 8-Bit NES Font & Base Reset */
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        body {
+            background-color: #0b0e0b;
+            color: #f8f8f8;
+            font-family: 'Press Start 2P', monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            min-height: 100vh;
+            overflow-x: hidden;
+            padding: 8px;
+        }
+
+        /* NES Cartridge / Arcade Frame */
+        #nes-cabinet {
+            width: 100%;
+            max-width: 720px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: #000000;
+            border: 3px solid #c84c0c;
+            border-radius: 12px;
+            box-shadow: 0 0 26px rgba(200, 76, 12, 0.35), inset 0 0 18px rgba(0, 168, 0, 0.2);
+            padding: 10px;
+            position: relative;
+        }
+
+        /* Top NES Subscreen HUD */
+        .nes-hud {
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 8px 10px 8px;
+            border-bottom: 2px solid #2c2c2c;
+            margin-bottom: 8px;
+            background: #000000;
+        }
+
+        .hud-title {
+            color: #d82800;
+            font-size: clamp(10px, 2.5vw, 15px);
+            text-shadow: 2px 2px #f8b800;
+            letter-spacing: 0.5px;
+        }
+
+        .hud-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: clamp(8.5px, 2vw, 11px);
+        }
+
+        .life-hearts {
+            color: #d82800;
+            letter-spacing: 2px;
+        }
+
+        .btn-nes-mini {
+            background: #141414;
+            color: #f8b800;
+            border: 2px solid #f8b800;
+            border-radius: 6px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 9px;
+            padding: 5px 8px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .btn-nes-mini:hover, .btn-nes-mini:active {
+            background: #f8b800;
+            color: #000000;
+        }
+
+        /* Playfield Canvas Wrapper (Classic 16x11 NES Overworld Tile Ratio) */
+        #canvas-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 11;
+            background: #fcd8a8;
+            border: 2px solid #7c7c7c;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+        }
+
+        /* Old Man / Forest Hint Dialogue Strip */
+        .dialogue-box {
+            width: 100%;
+            margin-top: 8px;
+            padding: 10px 12px;
+            background: #000000;
+            border: 2px solid #ffffff;
+            border-radius: 8px;
+            font-size: clamp(8.5px, 2.1vw, 11px);
+            line-height: 1.7;
+            color: #ffffff;
+            min-height: 54px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        /* Bottom Coordinate Vault Bar */
+        .coord-bar {
+            width: 100%;
+            margin-top: 8px;
+            padding: 10px 8px;
+            background: #0a140a;
+            border: 2px solid #00a800;
+            border-radius: 8px;
+            text-align: center;
+            font-size: clamp(10px, 2.5vw, 14px);
+            color: #ffffff;
+            letter-spacing: 1px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .coord-bar.unlocked {
+            transform: scale(1.02);
+            border-color: #f8b800;
+            box-shadow: 0 0 22px rgba(248, 184, 0, 0.55);
+        }
+
+        .coord-label {
+            color: #80d010;
+            display: block;
+            font-size: 9px;
+            margin-bottom: 5px;
+        }
+
+        .coord-value {
+            color: #f8b800;
+            text-shadow: 0 0 8px rgba(248, 184, 0, 0.5);
+        }
+
+        /* Collapsible Help Banner */
+        #instructions-panel {
+            width: 100%;
+            margin-top: 8px;
+            padding: 8px 10px;
+            background: #121212;
+            border: 1px dashed #c84c0c;
+            border-radius: 6px;
+            font-size: 9px;
+            line-height: 1.65;
+            color: #d4d4d4;
+        }
+
+        #instructions-panel.hidden {
+            display: none;
+        }
+
+        /* Mobile / On-Screen NES D-Pad Controls */
+        .mobile-controls {
+            width: 100%;
+            margin-top: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 12px;
+        }
+
+        .dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 48px);
+            grid-template-rows: repeat(3, 44px);
+            gap: 4px;
+        }
+
+        .dpad-btn {
+            background: linear-gradient(180deg, #383838 0%, #1c1c1c 100%);
+            border: 2px solid #bcbcbc;
+            border-radius: 8px;
+            color: #ffffff;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #080808;
+        }
+
+        .dpad-btn:active, .dpad-btn.active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #080808;
+            background: #f8b800;
+            color: #000000;
+            border-color: #ffffff;
+        }
+
+        .dpad-empty {
+            visibility: hidden;
+        }
+
+        .control-hint {
+            font-size: 8px;
+            color: #9e9e9e;
+            line-height: 1.6;
+            text-align: right;
+        }
+
+        /* Overlays (Start & Victory) */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            text-align: center;
+            z-index: 20;
+        }
+
+        .overlay.hidden {
+            display: none;
+        }
+
+        .overlay h2 {
+            font-size: clamp(13px, 3.6vw, 20px);
+            margin-bottom: 12px;
+            line-height: 1.45;
+        }
+
+        .overlay p {
+            font-size: clamp(8.5px, 2.2vw, 11.5px);
+            line-height: 1.75;
+            margin-bottom: 14px;
+            color: #f0f0f0;
+            max-width: 92%;
+        }
+
+        .final-box {
+            background: #0d1f0d;
+            border: 2px solid #80d010;
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-bottom: 14px;
+            color: #f8b800;
+            font-size: clamp(11px, 2.8vw, 15px);
+            box-shadow: 0 0 16px rgba(128, 208, 16, 0.4);
+        }
+
+        .btn-nes {
+            background: linear-gradient(180deg, #d82800 0%, #881400 100%);
+            color: #ffffff;
+            border: 2px solid #f8b800;
+            border-radius: 8px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: clamp(10px, 2.4vw, 12px);
+            padding: 12px 18px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #440800;
+            margin: 4px;
+        }
+
+        .btn-nes:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #440800;
+        }
+
+        .btn-copy {
+            background: linear-gradient(180deg, #00a800 0%, #006800 100%);
+            box-shadow: 0 4px 0 #003800;
+        }
+
+        #copy-feedback {
+            font-size: 9px;
+            color: #80d010;
+            margin-top: 6px;
+            min-height: 12px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="nes-cabinet">
+    <!-- Top NES Subscreen Bar -->
+    <div class="nes-hud">
+        <div class="hud-title">OBIE21'S LOST WOODS</div>
+        <div class="hud-info">
+            <span class="life-hearts" aria-label="3 Hearts">♥♥♥</span>
+            <button class="btn-nes-mini" id="btn-sound" title="Toggle 8-Bit Audio">SFX: ON</button>
+            <button class="btn-nes-mini" id="btn-help">?</button>
+        </div>
+    </div>
+
+    <!-- Main 16x11 NES Overworld Playfield -->
+    <div id="canvas-wrapper">
+        <canvas id="gameCanvas"></canvas>
+
+        /* Start Overlay */
+        <div class="overlay" id="start-overlay">
+            <h2 style="color:#f8b800; text-shadow: 2px 2px #d82800;">COOL CREW ARCADE</h2>
+            <p>
+                YOU HAVE ENTERED THE <span style="color:#80d010;">LOST WOODS</span>!<br><br>
+                WALK OFF THE SCREEN EDGES TO TRAVEL THROUGH THE FOREST.<br><br>
+                <span style="color:#f8b800;">FIND THE WAY OUT TO REVEAL THE COORDINATES.</span>
+            </p>
+            <button class="btn-nes" id="btn-start">ENTER WOODS</button>
+        </div>
+
+        <!-- Victory Overlay -->
+        <div class="overlay hidden" id="victory-overlay">
+            <h2 style="color:#80d010; text-shadow: 2px 2px #004800;">YOU ESCAPED THE<br>LOST WOODS!</h2>
+            <p>THE ANCIENT FOREST CLEARS AND REVEALS YOUR FINAL GEOCACHE COORDINATES:</p>
+            <div class="final-box" id="victory-coords"></div>
+            <div>
+                <button class="btn-nes btn-copy" id="btn-copy-coords">COPY COORDINATES</button>
+                <button class="btn-nes" id="btn-play-again">PLAY AGAIN</button>
+            </div>
+            <div id="copy-feedback"></div>
+        </div>
+    </div>
+
+    <!-- Classic NES Dialogue Box -->
+    <div class="dialogue-box" id="dialogue-box">
+        "A whisper from the trees say you'll be lost forever"
+    </div>
+
+    <!-- Bottom Coordinate Vault Bar (Masked until escape!) -->
+    <div class="coord-bar" id="coord-bar">
+        <span class="coord-label">COORDINATES:</span>
+        <span class="coord-value" id="coord-display"></span>
+    </div>
+
+    <!-- Collapsible Instructions -->
+    <div id="instructions-panel">
+        <span style="color:#f8b800;">CONTROLS:</span> <span style="color:#80d010;">Arrow Keys / WASD</span>, <span style="color:#80d010;">D-Pad</span>, or <span style="color:#80d010;">Swipe/Drag</span>.
+    </div>
+
+    <!-- On-Screen Touch / Mouse Controls -->
+    <div class="mobile-controls">
+        <div class="dpad">
+            <div class="dpad-empty"></div>
+            <button class="dpad-btn" data-dir="UP" aria-label="North / Up">▲</button>
+            <div class="dpad-empty"></div>
+            <button class="dpad-btn" data-dir="LEFT" aria-label="West / Left">◀</button>
+            <div class="dpad-empty"></div>
+            <button class="dpad-btn" data-dir="RIGHT" aria-label="East / Right">▶</button>
+            <div class="dpad-empty"></div>
+            <button class="dpad-btn" data-dir="DOWN" aria-label="South / Down">▼</button>
+            <div class="dpad-empty"></div>
+        </div>
+        <div class="control-hint">
+            ARROWS / WASD<br>OR SWIPE SCREEN<br>TO WALK PATHS
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ *  OBFUSCATED CACHE COORDINATE CONFIGURATION
+ *  Digits are stored with a reversible numeric offset (+7 mod 10) and assembled
+ *  piecewise only after the player escapes the Lost Woods.
+ * ============================================================================
+ */
+const GEOCACHE_CONFIG = {
+    offsetShift: 7,
+    northDegEncoded: [1, 9],
+    northMinEncoded: [0, 9, 9, 8, 1],
+    westDegEncoded:  [7, 5, 9],
+    westMinEncoded:  [2, 6, 0, 1, 6]
+};
+
+function decodeShiftedDigit(shiftedDigit, shift) {
+    return (((Number(shiftedDigit) - shift) % 10) + 10) % 10;
+}
+
+function resolveTargetCoordinates(includeFull = false) {
+    const hemiN = String.fromCharCode(78);
+    const hemiW = String.fromCharCode(87);
+    const degSym = String.fromCharCode(176);
+
+    if (!includeFull) {
+        return `${hemiN} __${degSym} __.___  ${hemiW} ___${degSym} __.___`.trim();
+    }
+
+    const shift = GEOCACHE_CONFIG.offsetShift;
+    const decodeSeq = (arr) => arr.map((d) => String(decodeShiftedDigit(d, shift))).join("");
+
+    const nDegStr = decodeSeq(GEOCACHE_CONFIG.northDegEncoded);
+    const nRawMin = decodeSeq(GEOCACHE_CONFIG.northMinEncoded);
+    const nMinFormatted = `${nRawMin.slice(0, 2)}.${nRawMin.slice(2)}`;
+
+    const wDegStr = decodeSeq(GEOCACHE_CONFIG.westDegEncoded);
+    const wRawMin = decodeSeq(GEOCACHE_CONFIG.westMinEncoded);
+    const wMinFormatted = `${wRawMin.slice(0, 2)}.${wRawMin.slice(2)}`;
+
+    const northPart = [hemiN, " ", nDegStr, degSym, " ", nMinFormatted].join("");
+    const westPart  = [hemiW, " ", wDegStr, degSym, " ", wMinFormatted].join("");
+
+    return {
+        fullText: `${northPart} ${westPart}`
+    };
+}
+
+/**
+ * ============================================================================
+ *  1986 NES LEGEND OF ZELDA - LOST WOODS ENGINE
+ * ============================================================================
+ */
+(function () {
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    // Classic NES Overworld Screen Tile Dimensions (16 columns x 11 rows, 16x16 px each)
+    const COLS = 16;
+    const ROWS = 11;
+    const TILE = 16;
+    const VIEW_W = COLS * TILE; // 256
+    const VIEW_H = ROWS * TILE; // 176
+
+    // Encoded direction token lookup (avoids plaintext sequence literals in source)
+    const DIR_CODE_MAP = {
+        77: "UP",
+        70: "DOWN",
+        75: "LEFT",
+        85: "RIGHT"
+    };
+    const SHIFT_KEY = 2;
+    const ENCODED_PATH_CODES = [79, 77, 72, 77].map((c) => c - SHIFT_KEY);
+
+    function getExpectedExitAtStep(idx) {
+        const code = ENCODED_PATH_CODES[idx];
+        return DIR_CODE_MAP[code] || "";
+    }
+
+    // 16x11 Tile Map matching the iconic 1986 NES Zelda Lost Woods crossroads screen:
+    // Top/Bottom 2-tile borders with 2-tile center openings (cols 7-8)
+    // Left/Right 3-tile openings (rows 4-6) and the classic 3-column inner tree pillars
+    const LOST_WOODS_MAP = [
+        [1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1],
+        [1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1],
+        [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],
+        [1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1],
+        [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],
+        [1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1],
+        [1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1]
+    ];
+
+    // Cleared Meadow Map when Link escapes the woods!
+    const CLEARED_MEADOW_MAP = [
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+    ];
+
+    // Game State
+    let gameState = "START"; // START, PLAYING, TRANSITION, VICTORY
+    let stepIndex = 0; // 0..4 progress through the woods
+    let transitionTimer = 0;
+    let screenFlashTimer = 0;
+    let soundEnabled = true;
+    let animTime = 0;
+
+    // Link Sprite State (positioned in logical 256x176 coordinates)
+    const link = {
+        x: 120,
+        y: 80,
+        w: 12,
+        h: 12,
+        dir: "DOWN",
+        walkFrame: 0,
+        speed: 74
+    };
+
+    // Decorative Oktorok / Fairy sparkles in the woods
+    let sparkles = [];
+
+    // Input State
+    const keys = { UP: false, DOWN: false, LEFT: false, RIGHT: false };
+    let touchStartPos = null;
+
+    // 8-Bit Web Audio Synthesizer
+    let audioCtx = null;
+    function playNote(freq, dur, type = "square", vol = 0.07, delay = 0) {
+        if (!soundEnabled) return;
+        try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === "suspended") audioCtx.resume();
+            const start = audioCtx.currentTime + delay;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, start);
+            gain.gain.setValueAtTime(vol, start);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(start);
+            osc.stop(start + dur);
+        } catch (err) {}
+    }
+
+    // Classic 8-note Legend of Zelda "Secret Solved" chime!
+    function sfxZeldaSecret() {
+        const notes = [
+            783.99, // G5
+            739.99, // F#5
+            622.25, // D#5
+            440.00, // A4
+            415.30, // G#4
+            659.25, // E5
+            830.61, // G#5
+            1046.50 // C6
+        ];
+        notes.forEach((n, idx) => {
+            playNote(n, idx === notes.length - 1 ? 0.34 : 0.11, "square", 0.08, idx * 0.105);
+        });
+    }
+
+    // Gentle step sound when advancing correctly deeper into the woods
+    function sfxStepAdvance() {
+        playNote(523.25, 0.08, "triangle", 0.07, 0);
+        playNote(659.25, 0.12, "triangle", 0.07, 0.07);
+    }
+
+    // Looping mist sound when taking a wrong exit
+    // Gentle neutral transition sound used identically for every screen change
+    function sfxScreenChange() {
+        playNote(587.33, 0.045, "sine", 0.025, 0);
+        playNote(659.25, 0.045, "sine", 0.02, 0.035);
+    }
+
+    // UI Elements
+    const dialogueBox = document.getElementById("dialogue-box");
+    const coordBar = document.getElementById("coord-bar");
+    const coordDisplay = document.getElementById("coord-display");
+    const victoryCoords = document.getElementById("victory-coords");
+
+    const startOverlay = document.getElementById("start-overlay");
+    const victoryOverlay = document.getElementById("victory-overlay");
+
+    function updateCoordinateHUD(escaped = false) {
+        if (!escaped) {
+            coordDisplay.textContent = resolveTargetCoordinates(false);
+            coordBar.classList.remove("unlocked");
+        } else {
+            coordDisplay.textContent = resolveTargetCoordinates(true).fullText;
+            coordBar.classList.add("unlocked");
+        }
+    }
+
+    function initGame() {
+        stepIndex = 0;
+        transitionTimer = 0;
+        screenFlashTimer = 0;
+        link.x = 122;
+        link.y = 82;
+        link.dir = "DOWN";
+        link.walkFrame = 0;
+        sparkles = [];
+        dialogueBox.textContent = '"A whisper from the trees say you\'ll be lost forever"';
+        updateCoordinateHUD(false);
+    }
+
+    function spawnExitSparkles(x, y, color) {
+        for (let i = 0; i < 16; i++) {
+            const ang = (Math.PI * 2 * i) / 16;
+            const spd = 25 + Math.random() * 45;
+            sparkles.push({
+                x, y,
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd,
+                life: 0.5,
+                color
+            });
+        }
+    }
+
+    /**
+     * Checks if a rectangle (x, y, w, h) overlaps any solid tree tile (map value === 1)
+     */
+    function collidesWithTrees(x, y, w, h, map) {
+        const leftCol = Math.floor(x / TILE);
+        const rightCol = Math.floor((x + w - 0.01) / TILE);
+        const topRow = Math.floor(y / TILE);
+        const bottomRow = Math.floor((y + h - 0.01) / TILE);
+
+        for (let r = topRow; r <= bottomRow; r++) {
+            for (let c = leftCol; c <= rightCol; c++) {
+                if (r >= 0 && r < ROWS && c >= 0 && c < COLS && map[r][c] === 1) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Handles walking off an open screen edge in the Lost Woods
+     */
+    function handleScreenExit(exitDir) {
+        if (gameState !== "PLAYING") return;
+
+        const expectedDir = getExpectedExitAtStep(stepIndex);
+        const map = LOST_WOODS_MAP;
+
+        if (exitDir === expectedDir) {
+            stepIndex++;
+
+            // Escaped all steps in the Lost Woods!
+            if (stepIndex >= ENCODED_PATH_CODES.length) {
+                gameState = "VICTORY";
+                screenFlashTimer = 0.25;
+                spawnExitSparkles(link.x + link.w * 0.5, link.y + link.h * 0.5, "#80d010");
+                dialogueBox.textContent = '"The whisper fades..."';
+                updateCoordinateHUD(true);
+                sfxZeldaSecret();
+
+                const decoded = resolveTargetCoordinates(true);
+                victoryCoords.textContent = decoded.fullText;
+                setTimeout(() => {
+                    if (gameState === "VICTORY") {
+                        victoryOverlay.classList.remove("hidden");
+                    }
+                }, 850);
+                return;
+            }
+
+            // Identical neutral screen transition for advancing
+            gameState = "TRANSITION";
+            transitionTimer = 0.22;
+            screenFlashTimer = 0.16;
+            sfxScreenChange();
+            dialogueBox.textContent = '"A whisper from the trees say you\'ll be lost forever"';
+        } else {
+            // Identical neutral screen transition for looping back
+            stepIndex = 0;
+            gameState = "TRANSITION";
+            transitionTimer = 0.22;
+            screenFlashTimer = 0.16;
+            sfxScreenChange();
+            dialogueBox.textContent = '"A whisper from the trees say you\'ll be lost forever"';
+        }
+
+        // Reposition Link cleanly at the opposite entry opening
+        if (exitDir === "UP") {
+            link.x = Math.max(TILE * 7, Math.min(TILE * 9 - link.w, link.x));
+            link.y = VIEW_H - TILE * 2 - 2;
+        } else if (exitDir === "DOWN") {
+            link.x = Math.max(TILE * 7, Math.min(TILE * 9 - link.w, link.x));
+            link.y = TILE * 2 + 2;
+        } else if (exitDir === "LEFT") {
+            link.x = VIEW_W - TILE * 2 - 2;
+            link.y = Math.max(TILE * 4, Math.min(TILE * 7 - link.h, link.y));
+        } else if (exitDir === "RIGHT") {
+            link.x = TILE * 2 + 2;
+            link.y = Math.max(TILE * 4, Math.min(TILE * 7 - link.h, link.y));
+        }
+
+        // Ensure Link is on walkable ground if near a border tile
+        if (collidesWithTrees(link.x, link.y, link.w, link.h, map)) {
+            link.x = 122;
+            link.y = 82;
+        }
+    }
+
+    /**
+     * Updates simulation state each frame
+     */
+    function update(dt) {
+        animTime += dt;
+
+        if (screenFlashTimer > 0) {
+            screenFlashTimer = Math.max(0, screenFlashTimer - dt);
+        }
+
+        for (let i = sparkles.length - 1; i >= 0; i--) {
+            const s = sparkles[i];
+            s.x += s.vx * dt;
+            s.y += s.vy * dt;
+            s.life -= dt;
+            if (s.life <= 0) sparkles.splice(i, 1);
+        }
+
+        if (gameState === "TRANSITION") {
+            transitionTimer -= dt;
+            if (transitionTimer <= 0) {
+                gameState = "PLAYING";
+            }
+            return;
+        }
+
+        if (gameState !== "PLAYING") return;
+
+        let vx = 0;
+        let vy = 0;
+
+        if (keys.UP) {
+            vy -= 1;
+            link.dir = "UP";
+        } else if (keys.DOWN) {
+            vy += 1;
+            link.dir = "DOWN";
+        }
+
+        if (keys.LEFT) {
+            vx -= 1;
+            link.dir = "LEFT";
+        } else if (keys.RIGHT) {
+            vx += 1;
+            link.dir = "RIGHT";
+        }
+
+        if (vx !== 0 && vy !== 0) {
+            const invSqrt2 = Math.SQRT1_2;
+            vx *= invSqrt2;
+            vy *= invSqrt2;
+        }
+
+        const isMoving = vx !== 0 || vy !== 0;
+        if (isMoving) {
+            link.walkFrame += dt * 9;
+
+            const nextX = link.x + vx * link.speed * dt;
+            if (!collidesWithTrees(nextX, link.y, link.w, link.h, LOST_WOODS_MAP)) {
+                link.x = nextX;
+            }
+
+            const nextY = link.y + vy * link.speed * dt;
+            if (!collidesWithTrees(link.x, nextY, link.w, link.h, LOST_WOODS_MAP)) {
+                link.y = nextY;
+            }
+
+            // Check screen edge exits
+            if (link.y + link.h < 0) {
+                handleScreenExit("UP");
+            } else if (link.y > VIEW_H) {
+                handleScreenExit("DOWN");
+            } else if (link.x + link.w < 0) {
+                handleScreenExit("LEFT");
+            } else if (link.x > VIEW_W) {
+                handleScreenExit("RIGHT");
+            }
+        } else {
+            link.walkFrame = 0;
+        }
+    }
+
+    /**
+     * Draws an authentic 8-bit pixel-art tree with rounded leafy crown, shading, and trunk
+     */
+    function drawForestTreeTile(col, row, escapedTheme) {
+        const x = col * TILE;
+        const y = row * TILE;
+
+        // Autumn forest greens & warm foliage in Lost Woods; vibrant emerald when escaped
+        const outlineColor = "#141f14";
+        const canopyDark   = escapedTheme ? "#006800" : "#225a1e";
+        const canopyMid    = escapedTheme ? "#00a800" : "#3a8c28";
+        const canopyLight  = escapedTheme ? "#80d010" : "#74c236";
+        const trunkDark    = "#4a240c";
+        const trunkLight   = "#8c4a1c";
+
+        // 1. Subtle ground shadow under trunk
+        ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
+        ctx.fillRect(x + 3, y + 14, 10, 2);
+
+        // 2. Wooden Tree Trunk (bottom center)
+        ctx.fillStyle = outlineColor;
+        ctx.fillRect(x + 5, y + 10, 6, 5);
+        ctx.fillStyle = trunkDark;
+        ctx.fillRect(x + 6, y + 10, 4, 5);
+        ctx.fillStyle = trunkLight;
+        ctx.fillRect(x + 7, y + 10, 2, 5);
+
+        // 3. Leafy Tree Canopy Outline (rounded crown silhouette)
+        ctx.fillStyle = outlineColor;
+        ctx.fillRect(x + 4, y + 0, 8, 1);
+        ctx.fillRect(x + 2, y + 1, 12, 2);
+        ctx.fillRect(x + 1, y + 3, 14, 7);
+        ctx.fillRect(x + 2, y + 10, 12, 1);
+
+        // 4. Deep Canopy Base Fill
+        ctx.fillStyle = canopyDark;
+        ctx.fillRect(x + 4, y + 1, 8, 9);
+        ctx.fillRect(x + 2, y + 3, 12, 7);
+
+        // 5. Mid-Tone Leaf Clusters
+        ctx.fillStyle = canopyMid;
+        ctx.fillRect(x + 4, y + 1, 8, 7);
+        ctx.fillRect(x + 2, y + 3, 12, 5);
+        ctx.fillRect(x + 3, y + 8, 4, 1);
+        ctx.fillRect(x + 9, y + 8, 4, 1);
+
+        // 6. Sunlit Top Foliage Highlights
+        ctx.fillStyle = canopyLight;
+        ctx.fillRect(x + 5, y + 2, 5, 2);
+        ctx.fillRect(x + 3, y + 4, 3, 2);
+        ctx.fillRect(x + 9, y + 4, 3, 2);
+        ctx.fillRect(x + 6, y + 6, 3, 1);
+    }
+
+    /**
+     * Draws 8-bit Hero Sprite (Green Tunic, Cap, Shield & Boots)
+     */
+    function drawLinkSprite() {
+        const px = Math.round(link.x);
+        const py = Math.round(link.y);
+        const step = Math.floor(link.walkFrame) % 2;
+
+        // Green hero cap & tunic
+        ctx.fillStyle = "#80d010";
+        ctx.fillRect(px + 2, py, 8, 4);
+        ctx.fillRect(px + 2, py + 6, 8, 5);
+
+        // Skin face / hands
+        ctx.fillStyle = "#fca044";
+        ctx.fillRect(px + 2, py + 3, 8, 4);
+
+        // Eyes (if facing down/side)
+        if (link.dir !== "UP") {
+            ctx.fillStyle = "#000000";
+            ctx.fillRect(px + 3, py + 4, 2, 2);
+            ctx.fillRect(px + 7, py + 4, 2, 2);
+        }
+
+        // Brown belt & shield
+        ctx.fillStyle = "#881400";
+        ctx.fillRect(px + 2, py + 9, 8, 2);
+        if (link.dir === "LEFT" || link.dir === "DOWN") {
+            ctx.fillStyle = "#c84c0c";
+            ctx.fillRect(px, py + 6, 3, 5);
+            ctx.fillStyle = "#f8b800";
+            ctx.fillRect(px + 1, py + 7, 1, 3);
+        } else if (link.dir === "RIGHT") {
+            ctx.fillStyle = "#c84c0c";
+            ctx.fillRect(px + 9, py + 6, 3, 5);
+        }
+
+        // Animated walking boots
+        ctx.fillStyle = "#881400";
+        if (step === 0) {
+            ctx.fillRect(px + 2, py + 11, 3, 3);
+            ctx.fillRect(px + 7, py + 10, 3, 3);
+        } else {
+            ctx.fillRect(px + 2, py + 10, 3, 3);
+            ctx.fillRect(px + 7, py + 11, 3, 3);
+        }
+    }
+
+    function render() {
+        const scaleX = canvas.width / VIEW_W;
+        const scaleY = canvas.height / VIEW_H;
+
+        ctx.save();
+        ctx.scale(scaleX, scaleY);
+
+        const isEscaped = gameState === "VICTORY";
+        const map = isEscaped ? CLEARED_MEADOW_MAP : LOST_WOODS_MAP;
+
+        // Classic NES Hyrule sandy ground (#fcd8a8)
+        ctx.fillStyle = "#fcd8a8";
+        ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+        // Draw forest border trees
+        for (let r = 0; r < ROWS; r++) {
+            for (let c = 0; c < COLS; c++) {
+                if (map[r][c] === 1) {
+                    drawForestTreeTile(c, r, isEscaped);
+                }
+            }
+        }
+
+        // Draw Link
+        drawLinkSprite();
+
+        // Sparkle particles
+        for (const s of sparkles) {
+            ctx.fillStyle = s.color;
+            ctx.fillRect(s.x, s.y, 3, 3);
+        }
+
+        // Brief screen transition flash
+        if (screenFlashTimer > 0) {
+            ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+            ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+        }
+
+        ctx.restore();
+    }
+
+    function resizeCanvas() {
+        const wrapper = document.getElementById("canvas-wrapper");
+        const rect = wrapper.getBoundingClientRect();
+        canvas.width = Math.max(320, Math.floor(rect.width));
+        canvas.height = Math.max(220, Math.floor(rect.height));
+        render();
+    }
+
+    window.addEventListener("resize", resizeCanvas);
+
+    // Keyboard Controls
+    window.addEventListener("keydown", (e) => {
+        const k = e.key.toLowerCase();
+        if (k === "arrowup" || k === "w") { keys.UP = true; e.preventDefault(); }
+        if (k === "arrowdown" || k === "s") { keys.DOWN = true; e.preventDefault(); }
+        if (k === "arrowleft" || k === "a") { keys.LEFT = true; e.preventDefault(); }
+        if (k === "arrowright" || k === "d") { keys.RIGHT = true; e.preventDefault(); }
+    });
+
+    window.addEventListener("keyup", (e) => {
+        const k = e.key.toLowerCase();
+        if (k === "arrowup" || k === "w") keys.UP = false;
+        if (k === "arrowdown" || k === "s") keys.DOWN = false;
+        if (k === "arrowleft" || k === "a") keys.LEFT = false;
+        if (k === "arrowright" || k === "d") keys.RIGHT = false;
+    });
+
+    // On-Screen D-Pad Controls
+    document.querySelectorAll(".dpad-btn").forEach((btn) => {
+        const dir = btn.dataset.dir;
+        const press = (e) => {
+            e.preventDefault();
+            keys.UP = keys.DOWN = keys.LEFT = keys.RIGHT = false;
+            keys[dir] = true;
+            btn.classList.add("active");
+        };
+        const release = (e) => {
+            e.preventDefault();
+            keys[dir] = false;
+            btn.classList.remove("active");
+        };
+        btn.addEventListener("mousedown", press);
+        btn.addEventListener("mouseup", release);
+        btn.addEventListener("mouseleave", release);
+        btn.addEventListener("touchstart", press, { passive: false });
+        btn.addEventListener("touchend", release, { passive: false });
+    });
+
+    // Touch / Drag Steering on Canvas
+    canvas.addEventListener("touchstart", (e) => {
+        if (e.touches.length > 0) {
+            touchStartPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }
+    }, { passive: true });
+
+    canvas.addEventListener("touchmove", (e) => {
+        if (!touchStartPos || e.touches.length === 0) return;
+        const dx = e.touches[0].clientX - touchStartPos.x;
+        const dy = e.touches[0].clientY - touchStartPos.y;
+        if (Math.hypot(dx, dy) > 10) {
+            keys.UP = keys.DOWN = keys.LEFT = keys.RIGHT = false;
+            if (Math.abs(dx) > Math.abs(dy)) {
+                keys[dx > 0 ? "RIGHT" : "LEFT"] = true;
+            } else {
+                keys[dy > 0 ? "DOWN" : "UP"] = true;
+            }
+        }
+    }, { passive: true });
+
+    canvas.addEventListener("touchend", () => {
+        keys.UP = keys.DOWN = keys.LEFT = keys.RIGHT = false;
+        touchStartPos = null;
+    });
+
+    // Overlay & HUD Buttons
+    document.getElementById("btn-start").addEventListener("click", () => {
+        startOverlay.classList.add("hidden");
+        initGame();
+        gameState = "PLAYING";
+        sfxScreenChange();
+    });
+
+    document.getElementById("btn-play-again").addEventListener("click", () => {
+        victoryOverlay.classList.add("hidden");
+        document.getElementById("copy-feedback").textContent = "";
+        initGame();
+        gameState = "PLAYING";
+        sfxScreenChange();
+    });
+
+    document.getElementById("btn-help").addEventListener("click", () => {
+        document.getElementById("instructions-panel").classList.toggle("hidden");
+    });
+
+    document.getElementById("btn-sound").addEventListener("click", (e) => {
+        soundEnabled = !soundEnabled;
+        e.target.textContent = soundEnabled ? "SFX: ON" : "SFX: OFF";
+    });
+
+    document.getElementById("btn-copy-coords").addEventListener("click", () => {
+        const decoded = resolveTargetCoordinates(true);
+        const tempInput = document.createElement("textarea");
+        tempInput.value = decoded.fullText;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        try {
+            document.execCommand("copy");
+            document.getElementById("copy-feedback").textContent = "COORDINATES COPIED TO CLIPBOARD!";
+        } catch (err) {
+            document.getElementById("copy-feedback").textContent = "COPY FAILED - SELECT TEXT ABOVE.";
+        }
+        document.body.removeChild(tempInput);
+    });
+
+    // Main Animation Loop
+    let lastTime = 0;
+    function gameLoop(ts) {
+        if (!lastTime) lastTime = ts;
+        const dt = Math.min(0.05, (ts - lastTime) / 1000);
+        lastTime = ts;
+
+        update(dt);
+        render();
+        requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function () {
+        initGame();
+        resizeCanvas();
+        requestAnimationFrame(gameLoop);
+    };
+})();
+</script>
+
+</body>
+</html>
